@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeSync – Real-Time Collaborative Code Editor</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Google Fonts: JetBrains Mono + Syne -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <!-- CodeMirror 5 CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.17/codemirror.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.17/theme/dracula.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.17/theme/eclipse.min.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════
+       LOADING SCREEN
+  ═══════════════════════════════════════════ -->
+  <div id="loader" class="loader">
+    <div class="loader-inner">
+      <div class="loader-logo">
+        <span class="loader-icon">⟨/⟩</span>
+        <span class="loader-brand">CodeSync</span>
+      </div>
+      <div class="loader-bar-wrap">
+        <div class="loader-bar"></div>
+      </div>
+      <p class="loader-text">Initializing workspace...</p>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       APP SHELL
+  ═══════════════════════════════════════════ -->
+  <div id="app" class="app hidden">
+
+    <!-- ── TOP HEADER / NAVBAR ── -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-icon">⟨/⟩</span>
+          <span class="brand-name">CodeSync</span>
+          <span class="brand-badge">LIVE</span>
+        </div>
+        <nav class="topbar-tabs">
+          <button class="tab-btn active" data-lang="html">
+            <span class="tab-dot html-dot"></span> index.html
+          </button>
+          <button class="tab-btn" data-lang="css">
+            <span class="tab-dot css-dot"></span> style.css
+          </button>
+          <button class="tab-btn" data-lang="js">
+            <span class="tab-dot js-dot"></span> script.js
+          </button>
+        </nav>
+      </div>
+      <div class="topbar-right">
+        <!-- Stats pill -->
+        <div class="stats-pill">
+          <span id="stat-lines" title="Lines">0 Ln</span>
+          <span class="stat-sep">·</span>
+          <span id="stat-words" title="Words">0 W</span>
+          <span class="stat-sep">·</span>
+          <span id="stat-chars" title="Characters">0 Ch</span>
+        </div>
+        <!-- Action buttons -->
+        <button class="icon-btn" id="btn-copy" title="Copy Code">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-download" title="Download Files">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-theme" title="Toggle Theme">
+          <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          <svg id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="hidden"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-fullscreen" title="Toggle Fullscreen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ── MAIN WORKSPACE ── -->
+    <main class="workspace">
+
+      <!-- FILE EXPLORER SIDEBAR -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <span>EXPLORER</span>
+          <button class="sidebar-toggle-btn" id="sidebar-close" title="Collapse sidebar">‹</button>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-folder open" id="folder-root">
+            <div class="folder-label" data-folder="root">
+              <span class="folder-arrow">▾</span>
+              <span class="folder-icon">📁</span>
+              <span>MY PROJECT</span>
+            </div>
+            <ul class="file-list" id="file-list-root">
+              <li class="file-item active" data-lang="html">
+                <span class="file-icon">🌐</span> index.html
+                <span class="file-size" id="size-html">0 B</span>
+              </li>
+              <li class="file-item" data-lang="css">
+                <span class="file-icon">🎨</span> style.css
+                <span class="file-size" id="size-css">0 B</span>
+              </li>
+              <li class="file-item" data-lang="js">
+                <span class="file-icon">⚡</span> script.js
+                <span class="file-size" id="size-js">0 B</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Autosave status -->
+        <div class="autosave-status">
+          <span class="autosave-dot"></span>
+          <span id="autosave-label">Auto-save on</span>
+        </div>
+
+        <!-- Sidebar stats card -->
+        <div class="sidebar-stats-card">
+          <div class="stat-row">
+            <span class="stat-label">Lines</span>
+            <span class="stat-val" id="sb-lines">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Words</span>
+            <span class="stat-val" id="sb-words">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Characters</span>
+            <span class="stat-val" id="sb-chars">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Keystrokes</span>
+            <span class="stat-val" id="sb-keystrokes">0</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- SIDEBAR REOPEN BUTTON (when collapsed) -->
+      <button class="sidebar-reopen-btn hidden" id="sidebar-reopen" title="Open sidebar">›</button>
+
+      <!-- CODE EDITOR PANE -->
+      <section class="editor-pane" id="editor-pane">
+        <div class="pane-header">
+          <div class="pane-title">
+            <span class="pane-icon">✏️</span>
+            <span id="editor-filename">index.html</span>
+          </div>
+          <div class="pane-actions">
+            <span class="lang-badge" id="lang-badge">HTML</span>
+            <button class="pane-btn" id="btn-format" title="Format / Prettify">⌥F Format</button>
+          </div>
+        </div>
+        <!-- CodeMirror will mount here -->
+        <div id="editor-container" class="editor-container"></div>
+
+        <!-- Cursor info bar -->
+        <div class="editor-statusbar">
+          <span id="cursor-pos">Ln 1, Col 1</span>
+          <span>UTF-8</span>
+          <span id="lang-mode">HTML</span>
+          <span class="autosave-badge" id="autosave-badge">✓ Saved</span>
+        </div>
+      </section>
+
+      <!-- LIVE PREVIEW PANE -->
+      <section class="preview-pane" id="preview-pane">
+        <div class="pane-header">
+          <div class="pane-title">
+            <span class="pane-icon">🖥️</span>
+            <span>Live Preview</span>
+          </div>
+          <div class="pane-actions">
+            <button class="pane-btn" id="btn-refresh" title="Manual refresh">↻ Refresh</button>
+            <button class="pane-btn" id="btn-open-new" title="Open in new tab">⊞ New Tab</button>
+          </div>
+        </div>
+        <div class="preview-container">
+          <iframe id="preview-frame" title="Live Preview" sandbox="allow-scripts allow-same-origin allow-modals allow-forms"></iframe>
+          <div class="preview-overlay hidden" id="preview-overlay">
+            <div class="preview-spinner"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ── TOAST NOTIFICATION ── -->
+    <div class="toast" id="toast"></div>
+
+  </div><!-- /app -->
+
+  <!-- CodeMirror JS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.17/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.17/mode/htmlmixed/htmlmixed.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.17/mode/xml/xml.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.17/mode/css/css.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.17/mode/javascript/javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.17/addon/edit/closebrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.17/addon/edit/closetag.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.17/addon/edit/matchbrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.17/addon/selection/active-line.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.17/addon/comment/comment.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.17/addon/fold/foldcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.17/addon/fold/foldgutter.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.17/addon/fold/brace-fold.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.17/addon/fold/xml-fold.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
